@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FC Hollandscheveld JO15-1 – Poule</title>
+<style>
+:root{--bg:#071440;--bg2:#0a2270;--cd:#ffffff12;--tx:#f2f6ff;--mu:#a9bff0;--bl:#2f7bff;--ac:#ffc83d;--ok:#2ecc71;--no:#ff5a5a;--bd:#ffffff26;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#e6eeff;--bg2:#cfe0ff;--cd:#ffffffcc;--tx:#0a1b52;--mu:#4a5f9a;--bl:#1b5bd8;--ac:#b57d00;--bd:#0a1b5233}}
+:root[data-theme="dark"]{--bg:#071440;--bg2:#0a2270}
+*{box-sizing:border-box}html{color-scheme:light dark}body{margin:0;min-height:100vh;color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:linear-gradient(170deg,var(--bg),var(--bg2)) fixed}
+#app{max-width:560px;margin:0 auto;padding:12px 12px 80px}header{text-align:center;padding:10px 0}h1{margin:0;font-size:24px}h1 span{color:var(--ac)}h2,h3{margin:6px 0}.m{color:var(--mu);font-size:14px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;background:var(--bg);padding:6px 0}nav button{flex:1;border:2px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:12px;padding:9px 4px;font-weight:700;font-size:14px}nav button.on{background:var(--bl);border-color:var(--bl);color:#fff}
+.c{background:var(--cd);border:2px solid var(--bd);border-radius:16px;padding:12px;margin:10px 0}.b{display:block;width:100%;background:var(--bl);color:#fff;border:0;border-radius:12px;padding:12px;font-size:16px;font-weight:800;margin:8px 0}.b.s{background:var(--cd);color:var(--tx);border:2px solid var(--bd)}.b.d{background:var(--no)}
+input,select{width:100%;padding:10px;border-radius:10px;border:2px solid var(--bd);background:var(--cd);color:var(--tx);font-size:16px;margin:3px 0}option{color:#000}
+.r{display:flex;gap:8px;align-items:center}.r>*{flex:1}.sc{font-size:34px;font-weight:900;text-align:center}.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:2px 8px;background:var(--bl);color:#fff}.tag.ok{background:var(--ok)}.tag.no{background:var(--no)}.tag.g{background:var(--ac);color:#241a00}
+.ch{display:flex;flex-wrap:wrap;gap:6px}.ch button{border:2px solid var(--bd);background:var(--cd);color:var(--tx);border-radius:20px;padding:7px 12px;font-size:14px}.ch button.on{background:var(--ac);color:#241a00;border-color:var(--ac);font-weight:800}
+.lr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)}.lr b{flex:1}.lr i{font-style:normal;font-weight:900;font-size:20px;color:var(--ac)}.pt{display:flex;justify-content:space-between;font-size:14px;padding:2px 0}
+</style></head><body><div id="app"><header><h1>FC <span>HOLLANDSCHEVELD</span> JO15-1</h1><div class="m">Voorspel de wedstrijd · pak de punten</div></header><div id="v" class="c m">Laden…</div></div><script>
+const PL={K:['Aron'],V:['Vera','Stan','Fleur'],M:['Joost','Coen','Devin','Bas','Mila'],A:['Milan','Roan','Julian','Gideon']},TR=['René','Marcel','Sander'],PN={K:'Keeper',V:'Verdediger',M:'Middenveld',A:'Aanval'};
+const ALL=Object.values(PL).flat(),POS={};for(const k in PL)PL[k].forEach(n=>POS[n]=k);
+const GP={K:8,V:6,M:4,A:3,Gastspeler:3,'Eigen goal':5},AP={K:5,V:4,M:3,A:2,Gastspeler:2,Niemand:2};
+const SCN=[...ALL,'Gastspeler','Eigen goal'],ASN=[...ALL,'Gastspeler','Niemand'];
+const gp=n=>GP[POS[n]||n]||0,ap=n=>AP[POS[n]||n]||0;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db,user,uid,adm=false,M=[],PD={},NM={},tab='w',F=null,sel=null,ready=0;
+const V=()=>document.getElementById('v');
+const locked=m=>m.locked||m.done||(m.when&&new Date(m.when)<=new Date());
+const fmtD=w=>w?new Date(w).toLocaleString('nl-NL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+function sc(p,r){const P=[];let t=0;const add=(l,v)=>{if(v){P.push([l,v]);t+=v}};
+if(p.o==r.o&&p.t==r.t)add('Exacte uitslag',10);else{if(Math.sign(p.o-p.t)==Math.sign(r.o-r.t))add('Winnaar / gelijkspel goed',3);if(p.o==r.o)add('Aantal goals FCH goed',1);if(p.t==r.t)add('Aantal goals tegenstander goed',1)}
+const n=Math.min(p.g.length,r.o),sp=r.g.slice(0,r.o).map(x=>x.s),as=r.g.slice(0,r.o).map(x=>x.a);
+for(let i=0;i<n;i++){let x=sp.indexOf(p.g[i].s);if(x>=0){sp.splice(x,1);add('Doelpunt '+p.g[i].s,gp(p.g[i].s))}x=as.indexOf(p.g[i].a);if(x>=0){as.splice(x,1);add('Assist '+p.g[i].a,ap(p.g[i].a))}}
+if(n&&r.g[0]&&p.g[0]&&p.g[0].s==r.g[0].s)add('Eerste doelpuntenmaker',3);
+(p.y||[]).forEach(x=>add('Gele kaart '+x,(r.y||[]).includes(x)?3:-1));(p.r||[]).forEach(x=>add('Rode kaart '+x,(r.r||[]).includes(x)?6:-2));
+if(p.mvp&&p.mvp==r.mvp)add('MVP '+p.mvp,6);if(p.pen&&p.pen==r.pen)add('Penalty-voorspelling goed',2);return{t,P}}
+const myPred=mid=>(PD[uid]?.m||{})[mid];
+function tot(u){let s=0;M.filter(m=>m.done&&m.res).forEach(m=>{const p=(PD[u]?.m||{})[m.id];if(p)s+=sc(p,m.res).t});return s}
+const chips=(l,s,fn)=>`<div class="ch">${l.map(n=>`<button class="${s.includes(n)?'on':''}" onclick="tg('${fn}','${n}')">${n}</button>`).join('')}</div>`;
+const opt=(l,v)=>l.map(n=>`<option ${n==v?'selected':''}>${n}</option>`).join('');
+function draw(){if(!ready)return;const t=[['w','⚽ Wedstrijden'],['l','🏆 Ranglijst'],['r','📖 Regels']];if(adm)t.push(['b','🛠️ Beheer']);
+V().outerHTML=`<div id="v"><nav>${t.map(x=>`<button class="${tab==x[0]?'on':''}" onclick="tab='${x[0]}';F=null;sel=null;draw()">${x[1]}</button>`).join('')}</nav>${F?form():sel?detail():tab=='w'?list():tab=='l'?board():tab=='r'?rules():adm?beheer():''}</div>`}
+function list(){const ms=[...M].sort((a,b)=>(a.when||'')<(b.when||'')?-1:1);if(!ms.length)return`<div class="c m">Nog geen wedstrijden. ${adm?'Voeg ze toe bij Beheer.':'De leider voegt ze snel toe!'}</div>`;
+return ms.map(m=>{const p=myPred(m.id),s=m.done&&p?sc(p,m.res).t:null;return`<div class="c" onclick="sel='${m.id}';draw()"><div class="r"><b>${m.home?'FCH – '+esc(m.opp):esc(m.opp)+' – FCH'}</b>${m.done?'<span class="tag g">Gespeeld</span>':locked(m)?'<span class="tag no">Gesloten</span>':'<span class="tag ok">Open</span>'}</div><div class="m">${esc(m.fase||'')} · ${fmtD(m.when)}</div>${m.done?`<div class="sc">${m.res.o} – ${m.res.t}</div>`:''}<div class="m">${p?`Jouw voorspelling: ${p.o}–${p.t}`+(s!=null?` · <b>${s} punten</b>`:''):'Nog niet ingevuld'}</div></div>`}).join('')}
+function detail(){const m=M.find(x=>x.id==sel);if(!m)return'';const p=myPred(m.id),lk=locked(m);
+let h=`<button class="b s" onclick="sel=null;draw()">← Terug</button><div class="c"><h2>${m.home?'FCH – '+esc(m.opp):esc(m.opp)+' – FCH'}</h2><div class="m">${esc(m.fase||'')} · ${fmtD(m.when)}</div>${m.done?`<div class="sc">${m.res.o} – ${m.res.t}</div>`:''}</div>`;
+if(!lk)h+=`<button class="b" onclick="openF('${m.id}','p')">${p?'✏️ Voorspelling aanpassen':'🎯 Voorspel nu'}</button>`;
+if(p)h+=`<div class="c"><h3>Jouw voorspelling: ${p.o} – ${p.t}</h3>${(p.g||[]).map(g=>`<div class="pt"><span>⚽ ${g.s}</span><span>🅰️ ${g.a}</span></div>`).join('')}<div class="m">🟨 ${(p.y||[]).join(', ')||'-'} · 🟥 ${(p.r||[]).join(', ')||'-'} · MVP ${p.mvp||'-'} · Penalty: ${p.pen||'-'}</div></div>`;
+if(m.done&&p){const s=sc(p,m.res);h+=`<div class="c"><h3>Jouw punten: ${s.t}</h3>${s.P.map(x=>`<div class="pt"><span>${esc(x[0])}</span><b style="color:var(${x[1]>0?'--ok':'--no'})">${x[1]>0?'+':''}${x[1]}</b></div>`).join('')||'<div class="m">Helaas, geen punten.</div>'}</div>`}
+if(m.done){const r=m.res;h+=`<div class="c"><h3>Wat gebeurde er</h3>${r.g.map(g=>`<div class="pt"><span>⚽ ${g.s}</span><span>🅰️ ${g.a}</span></div>`).join('')}<div class="m">🟨 ${(r.y||[]).join(', ')||'-'} · 🟥 ${(r.r||[]).join(', ')||'-'} · MVP ${r.mvp||'-'} · Penalty: ${r.pen||'-'}</div></div>`}
+if(lk){const ps=Object.keys(PD).filter(u=>(PD[u].m||{})[m.id]);h+=`<div class="c"><h3>Voorspellingen van iedereen</h3>${ps.map(u=>{const q=PD[u].m[m.id];return`<div class="pt"><span>${esc(NM[u]||'Speler')}</span><span>${q.o}–${q.t}${m.done?` · <b>${sc(q,m.res).t}p</b>`:''}</span></div>`}).join('')||'<div class="m">Niemand heeft ingevuld.</div>'}</div>`}return h}
+function openF(mid,mode){const m=M.find(x=>x.id==mid),b=mode=='p'?myPred(mid):m.res;F={mid,mode,o:b?.o??0,t:b?.t??0,g:JSON.parse(JSON.stringify(b?.g||[])),y:[...(b?.y||[])],r:[...(b?.r||[])],mvp:b?.mvp||'',pen:b?.pen||'Nee'};fixg();draw()}
+function fixg(){const n=Math.min(F.o,12);while(F.g.length<n)F.g.push({s:ALL[0],a:'Niemand'});F.g.length=n}
+const fo=(k,v)=>{F[k]=Math.max(0,Math.min(15,+v||0));fixg();draw()},fg=(i,k,v)=>{F.g[i][k]=v},tg=(k,n)=>{const a=F[k],i=a.indexOf(n);i<0?a.push(n):a.splice(i,1);draw()},fm=(k,v)=>F[k]=v;
+function form(){const m=M.find(x=>x.id==F.mid),res=F.mode=='r';
+return`<div class="c"><h2>${res?'Uitslag invoeren':'Jouw voorspelling'}: ${esc(m.opp)}</h2><div class="r"><div><div class="m">FCH</div><input type="number" inputmode="numeric" value="${F.o}" onchange="fo('o',this.value)"></div><div><div class="m">${esc(m.opp)}</div><input type="number" inputmode="numeric" value="${F.t}" onchange="fo('t',this.value)"></div></div></div>
+${F.g.length?`<div class="c"><h3>⚽ Doelpunten en 🅰️ assists</h3>${F.g.map((g,i)=>`<div class="m">Goal ${i+1}</div><div class="r"><select onchange="fg(${i},'s',this.value)">${opt(SCN,g.s)}</select><select onchange="fg(${i},'a',this.value)">${opt(ASN,g.a)}</select></div>`).join('')}</div>`:''}
+<div class="c"><h3>🟨 Gele kaarten</h3>${chips(ALL,F.y,'y')}<h3>🟥 Rode kaarten</h3>${chips(ALL,F.r,'r')}</div>
+<div class="c"><h3>⭐ MVP van de week</h3><select onchange="fm('mvp',this.value)">${opt(['',...ALL],F.mvp)}</select><h3>🎯 Penalty in de wedstrijd?</h3><select onchange="fm('pen',this.value)">${opt(['Ja','Nee'],F.pen)}</select></div>
+<button class="b" onclick="saveF()">💾 Opslaan</button><button class="b s" onclick="F=null;draw()">Annuleren</button>`}
+async function saveF(){const m=M.find(x=>x.id==F.mid),d={o:F.o,t:F.t,g:F.g,y:F.y,r:F.r,mvp:F.mvp,pen:F.pen};try{if(F.mode=='p'){if(locked(m))return alert('Deze wedstrijd is gesloten.');const cur=PD[uid]?.m||{};await db.doc('preds/'+uid).set({m:{...JSON.parse(JSON.stringify(cur)),[F.mid]:d}})}else await db.doc('matches/'+F.mid).update({res:d,done:true,locked:true});F=null;draw()}catch(e){alert('Opslaan mislukt. Je hebt als Bijdrager (Contributor) toegang nodig.')}}
+function board(){const us=Object.keys(PD).map(u=>({u,p:tot(u)})).sort((a,b)=>b.p-a.p);if(!us.length)return'<div class="c m">Nog geen deelnemers.</div>';return`<div class="c"><h2>🏆 Poule-ranglijst</h2>${us.map((x,i)=>`<div class="lr"><span>${['🥇','🥈','🥉'][i]||i+1}</span><b>${esc(NM[x.u]||'Speler')}${x.u==uid?' (jij)':''}</b><i>${x.p}</i></div>`).join('')}</div>`}
+function rules(){return`<div class="c"><h3>Uitslag</h3><div class="pt"><span>Exact goed</span><b>10</b></div><div class="pt"><span>Winnaar / gelijkspel goed</span><b>3</b></div><div class="pt"><span>Eén kant goed (bijv. 3 van 3-1)</span><b>+1</b></div>
+<h3>Doelpuntenmakers</h3><div class="m">Je vult evenveel in als jouw voorspelde FCH-goals. Alleen de eerste goals tellen, tot het echte aantal.</div><div class="pt"><span>Verdediger</span><b>6</b></div><div class="pt"><span>Middenvelder</span><b>4</b></div><div class="pt"><span>Aanvaller</span><b>3</b></div><div class="pt"><span>Keeper</span><b>8</b></div><div class="pt"><span>Eigen goal tegenstander / gastspeler</span><b>5 / 3</b></div>
+<h3>Assists</h3><div class="pt"><span>Verdediger / middenveld / aanval</span><b>4 / 3 / 2</b></div><div class="pt"><span>Keeper</span><b>5</b></div><div class="pt"><span>Gastspeler of niemand</span><b>2</b></div>
+<h3>Extra</h3><div class="pt"><span>Eerste doelpuntenmaker goed</span><b>+3</b></div><div class="pt"><span>Gele kaart goed / fout</span><b>+3 / -1</b></div><div class="pt"><span>Rode kaart goed / fout</span><b>+6 / -2</b></div><div class="pt"><span>MVP goed</span><b>6</b></div><div class="pt"><span>Penalty ja/nee goed</span><b>2</b></div><div class="m">Niets invullen bij kaarten geeft nooit minpunten. De MVP wordt gekozen door ${TR.join(', ')}.</div></div>`}
+function beheer(){return`<div class="c"><h3>➕ Nieuwe wedstrijd</h3><input id="no" placeholder="Tegenstander (bijv. Enzo)"><input id="nf" placeholder="Fase (bijv. Najaar, poule B)"><input id="nw" type="datetime-local"><select id="nh"><option value="1">Thuis</option><option value="0">Uit</option></select><button class="b" onclick="addM()">Toevoegen</button></div>
+${M.map(m=>`<div class="c"><b>${esc(m.opp)}</b> <span class="m">${esc(m.fase||'')} ${fmtD(m.when)}</span><div class="r"><button class="b s" onclick="db.doc('matches/${m.id}').update({locked:${!m.locked}})">${m.locked?'🔓 Openen':'🔒 Sluiten'}</button><button class="b" onclick="openF('${m.id}','r')">Uitslag</button><button class="b d" onclick="if(confirm('Verwijderen?'))db.doc('matches/${m.id}').delete()">🗑️</button></div></div>`).join('')}`}
+async function addM(){const o=document.getElementById('no').value.trim();if(!o)return alert('Vul een tegenstander in.');const id='m'+Date.now();await db.doc('matches/'+id).set({opp:o,fase:document.getElementById('nf').value.trim(),when:document.getElementById('nw').value,home:document.getElementById('nh').value=='1',locked:false,done:false});tab='w';draw()}
+async function names(){const ids=Object.keys(PD);if(!ids.length||!user)return;try{const p=await user.profiles(ids);ids.forEach(u=>NM[u]=(p[u]&&p[u].name)||'')}catch(e){}draw()}
+(async()=>{const T=setTimeout(()=>{if(!ready)V().innerHTML='Openen lukt niet. Log in bij Claude en open de link opnieuw.'},10000);
+try{db=await claude.use('db');user=await claude.use('user')}catch(e){}
+if(!db||!user){V().textContent='Log in bij Claude om mee te doen en open de link opnieuw.';return}
+uid=await user.id();adm=await user.canEdit();ready=1;clearTimeout(T);draw();
+db.collection('matches').onSnapshot(s=>{M=s.docs.map(d=>({id:d.id,...d.data()}));if(!F)draw()});
+db.collection('preds').onSnapshot(s=>{PD={};s.docs.forEach(d=>PD[d.id]=d.data());names();if(!F)draw()})})();
+</script></body></html>
